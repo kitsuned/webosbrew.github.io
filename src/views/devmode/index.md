@@ -71,6 +71,10 @@ Now you'll be able to use this account to log in to Developer Mode app on your T
    or LG's CLI. Use the IP address and the case-sensitive **Passphrase** on the TV.
    The passphrase has six characters. Keep it out of screenshots.
 
+For a graphical setup, follow [webOS Dev Manager](/devman/). To install Homebrew
+Channel and browse the catalogue, continue with the
+[quick guide](/guides/devmode/quick-guide/).
+
 ## Check the connection
 
 With [LG's CLI](/develop/guides/env-setup/), register the TV as `myTV` using
