@@ -1,5 +1,9 @@
 # All Guides
 
+* :bi-book:[Start here](/guides/)
+    * [Install homebrew apps](/guides/devmode/quick-guide/)
+    * [Developer Mode](/devmode/)
+    * [webOS Dev Manager](/devman/)
 * :bi-hash:[Rooting](/guides/rooting/)
     * Rooting Methods
         * [faultmanager](/guides/rooting/faultmanager/)
@@ -12,6 +16,3 @@
         * [NVM](/guides/rooting/nvm/)
 * :bi-sliders:System Customization
     * [Multi-View](/guides/customize/multiview/)
-    * Fix Jailer Config
-    * Move Apps to USB
-    * Remove Store Demo
