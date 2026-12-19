@@ -2,19 +2,36 @@
 
 Attach Chromium DevTools to a web app running on the TV.
 
-{{> stub }}
-
 ## DevTools
 
-Web applications on webOS can be inspected using Chromium [DevTools](https://developer.chrome.com/docs/devtools/),
-equivalent
-to the functionality present in modern browsers.
+Use the web inspector for the page and the Node inspector for a JavaScript service.
+They are separate processes. A message printed by the service will never appear in the
+page's console.
 
-This can be accessed using various methods:
+With [LG's CLI](/develop/guides/env-setup/) and a registered TV named `myTV`, choose
+one of these [inspector commands](https://github.com/webos-tools/cli/blob/main/files/help/ares-inspect.help).
+Substitute the installed app ID or the service ID from `services.json`.
+
+```bash Web app
+ares-launch -d myTV com.example.demo
+ares-inspect com.example.demo -d myTV
+```
+
+```bash JS service
+ares-inspect -s com.example.demo.service -d myTV
+```
+
+Follow the URL or instructions printed by the CLI. Keep the command running for the
+session. For a web app, check `location.href` in the console to confirm the target.
+To catch startup failures, enable **Preserve log** and reload the page with DevTools
+open. Look for the first failed script request or syntax error.
+
+### Other ways to connect to the page
+
+On TVs that expose the web inspector on the local network, you have three choices:
 
 1. Running `ares-inspect APPID` with [SDK set up](/develop/guides/env-setup)
-2. Directly accessing `http://TV_IP:9998` from a browser (equivalent to method
-   1, but does not require SDK)
+2. Directly accessing `http://TV_IP:9998` from a browser (lists available pages without the CLI)
 3. Adding `TV_IP:9998` as a "Remote Target" in `chrome://inspect` in Chromium-based
    browsers.
 
@@ -42,6 +59,9 @@ the supported versions are:
 * webOS 4&ndash;5: Chrome 68
 * webOS 6+: latest version
 
+These older browsers are for debugging only. Keep them isolated from personal browsing
+and accounts. Use a current browser first.
+
 The LG documentation links to these Chrome builds:
 
 * Chrome 38
@@ -57,7 +77,6 @@ The LG documentation links to these Chrome builds:
     * [macOS](https://commondatastorage.googleapis.com/chromium-browser-snapshots/index.html?prefix=Mac/561749/)
       ([archived `chrome-mac.zip`](https://web.archive.org/web/20240107004529/https://www.googleapis.com/download/storage/v1/b/chromium-browser-snapshots/o/Mac%2F561749%2Fchrome-mac.zip?generation=1527219878121130&alt=media))
     * [Linux (64-bit)](https://commondatastorage.googleapis.com/chromium-browser-snapshots/index.html?prefix=Linux_x64/561747/)
-      ([archived `chrome-linux.zip`](https://web.archive.org/web/20240107004029/https://www.googleapis.com/download/storage/v1/b/chromium-browser-snapshots/o/Linux_x64%2F320008%2Fchrome-linux.zip?generation=1426035118231000&alt=media))
 
 ## Apps You Did Not Build
 
