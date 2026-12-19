@@ -1,9 +1,5 @@
 # Filesystem
 
----
-
-{{> stub }}
-
 Where an app lives on the TV, and what it is allowed to write.
 
 ## Read Only by Default
@@ -45,16 +41,47 @@ straight away.
 `/tmp` is writable everywhere and cleared on boot. That suits a cache, and rules it out for
 anything you want back.
 
-`/var/lib/webosbrew/` is writable and survives a reboot. Startup scripts already live
-there, see [Startup Script](/develop/guides/startup-script).
+On a rooted TV, a [startup script](/develop/guides/startup-script/) can use
+`/var/lib/webosbrew/` for persistent state. Check access from the process that
+actually writes the file. A successful write from a root shell tells you nothing
+about access from a jailed app.
 
-db8, the webOS JSON database, is worth a look for settings and small records. It sidesteps
-the app directory problem above, because you are not writing a file at all. It is a Luna
-service, so you reach it the same way as any other.
+### Small settings in db8
 
-> [!NOTE]
-> Nobody has written this section up properly yet. If you have shipped an app that keeps
-> its data in db8, the page needs what you learned.
+For a JavaScript service that has access to db8, keep small records in
+`com.palm.db`. The service makes Luna calls with its own identity.
+`com.palm.tempdb` is the temporary database. The
+[LunaRPC client](https://github.com/kitsuned/LunaRPC/blob/master/packages/bridges/service/src/db8/db8.ts)
+shows the request bodies for both.
+
+Suppose the service ID is `com.example.demo.service`. Register a kind with
+`luna://com.palm.db/putKind` and wait for success before writing.
+
+```json
+{
+  "id": "com.example.demo.service.settings:1",
+  "owner": "com.example.demo.service"
+}
+```
+
+For a kind dedicated to one settings record, call `luna://com.palm.db/mergePut`
+to create or update it.
+
+```json
+{
+  "query": { "from": "com.example.demo.service.settings:1" },
+  "props": { "_kind": "com.example.demo.service.settings:1", "enabled": true }
+}
+```
+
+Read it with `luna://com.palm.db/find` and the same `query` object. An empty
+`results` array is a reason to use defaults. A failed call is a reason to check
+the caller, owner and service permissions before writing again.
+
+> [!IMPORTANT]
+> The example query matches **every record in the kind**. Use a narrower query
+> for multiple profiles. Keep writes in one service and wait for each operation
+> to complete before starting the next.
 
 ## Removable Media
 
