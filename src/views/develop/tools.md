@@ -2,9 +2,26 @@
 
 What we build for webOS development, and what each one is for.
 
-{{> stub }}
-
 [Environment Setup](/develop/guides/env-setup) covers installing the ones you need first.
+
+## Which command takes which ID?
+
+The commands below use [LG's CLI](https://github.com/webos-tools/cli/tree/main/files/help).
+Run them on your computer. Replace `myTV` with the device name from the first row.
+
+| Task | Command |
+| --- | --- |
+| Check saved names and addresses | `ares-setup-device --list` |
+| Verify the TV answers | `ares-device --system-info -d myTV` |
+| List installed apps | `ares-install --list -d myTV` |
+| Install a local package | `ares-install -d myTV ./demo.ipk` |
+| Start the installed app | `ares-launch -d myTV com.example.demo` |
+| Inspect its page | `ares-inspect -d myTV com.example.demo` |
+| Inspect a JS service | `ares-inspect -s com.example.demo.service -d myTV` |
+
+A device name selects a connection. An app ID selects an installed app. A service ID
+selects a process with its own console. Look up the last two in `appinfo.json` and
+`services.json` respectively. The display title on the Home screen can differ from both.
 
 ## webOS Dev Manager
 
@@ -42,10 +59,13 @@ at.
 
 | Command | Does |
 | --- | --- |
-| `webosbrew-toolbox-elf-verify` | Reports missing libraries and symbols per firmware |
-| `webosbrew-toolbox-ipk-verify` | A whole IPK, and which releases it should run on. Native, web app and JS service |
-| `webosbrew-toolbox-gen-manifest` | Writes the release manifest from a built IPK |
-| `webosbrew-toolbox-fw-symbols` | The firmware symbol data the others read |
+| `webosbrew-elf-verify` | Reports missing libraries and symbols per firmware |
+| `webosbrew-ipk-verify` | A whole IPK, and which releases it should run on. Native, web app and JS service |
+| `webosbrew-gen-manifest` | Writes the release manifest from a built IPK |
+
+The Debian packages have an extra `toolbox-` in their names. For example, installing
+`webosbrew-toolbox-ipk-verify` provides the command `webosbrew-ipk-verify`.
+`webosbrew-toolbox-fw-symbols` is the data package used by both verifiers.
 
 [dev-toolbox-cli](https://github.com/webosbrew/dev-toolbox-cli). It feeds
 [Can I Use](/develop/caniuse) on this site, and
