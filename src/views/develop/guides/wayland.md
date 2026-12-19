@@ -1,9 +1,5 @@
 # Wayland
 
----
-
-{{> stub }}
-
 webOS composites app windows with Wayland and adds its own protocol extensions. Those
 extensions differ across every release of webOS TV, and they do not stay compatible.
 
@@ -16,15 +12,17 @@ requests to an interface between releases and leaves the interface version at `1
 same request sits at a different opcode on a different TV, and the version handshake gives
 you no warning.
 
-`wl_webos_shell_surface` shows the pattern:
+Compare the [extracted shell definitions](https://github.com/webosbrew/wayland-protocols/tree/main/protocols/merged).
+These samples all advertise `wl_webos_shell_surface` version 1.
 
 | webOS | Requests |
 | --- | --- |
 | 1.2 | `set_location_hint`, `set_state`, `set_property` |
-| 5.3 | those three, plus `set_key_mask` |
-| 10.2 | those four, plus `set_size` |
+| 1.4 and 5.3 | those three, plus `set_key_mask` |
+| 6.2 and 10.2 | those four, plus `set_size` |
 
-Generate your client stubs against one TV and they call the wrong opcode on another.
+Appending a request leaves earlier opcodes intact, but a client can still send an
+unsupported request to an older TV. Inserting a request also shifts later opcodes.
 
 [webosbrew/wayland-protocols](https://github.com/webosbrew/wayland-protocols) holds
 definitions extracted from each release, TV and emulator alike, so you can see what
@@ -91,12 +89,39 @@ capabilities. A seat also reaches a gyroscope or an accelerometer through
 
 ### Create a Window
 
+Start the installed app through the launcher. SDL-webOS reads `APPID` and sets the
+`appId` property on its [webOS shell surface](https://github.com/webosbrew/SDL-webOS/blob/webOS-2.30.x/src/video/wayland/SDL_waylandwebos.c).
+If you start the same program in a debugger, supply the installed ID as described in
+[GDB](/develop/guides/gdb/). A window title alone cannot identify the app.
+
 ### Fullscreen and Resolution
+
+The [native template](https://github.com/webosbrew/template-native-gui-app/blob/master/src/myapp.c)
+requests `SDL_WINDOW_FULLSCREEN` with explicit dimensions. It avoids
+`SDL_WINDOW_FULLSCREEN_DESKTOP` for older releases. Check the return value of
+`SDL_GetDisplayMode` before using its output and log `SDL_GetError()` if it fails.
 
 ## Troubleshooting
 
 ### The Window Never Appears
 
+Check video initialisation and window creation separately. If both succeed, present
+one solid frame and pump events before loading assets. A Wayland client has to attach
+a buffer and commit the surface before there is anything to show. See the
+[core protocol](https://wayland.freedesktop.org/docs/html/apa.html) for `wl_surface`.
+
 ### The Window Has the Wrong Size
 
-See also [Developing Native App](/develop/guides/native-app).
+Log `SDL_GetWindowSize` alongside `SDL_GL_GetDrawableSize` for GL or
+`SDL_GetRendererOutputSize` for an SDL renderer. Use drawable pixels for the GL
+viewport. Keep pointer coordinates in the space your [UI](/develop/guides/native/ui/)
+expects. Repeat the measurements when the window changes size.
+
+### The mode says 60 Hz but frames take 20 ms
+
+Measure the time between completed frames as well as time inside the swap call.
+[SDL-webOS issue 25](https://github.com/webosbrew/SDL-webOS/issues/25) describes
+a webOS 4.4 case where the advertised mode stayed at 60 Hz while frame callbacks
+arrived about every 20 ms. The delay could occur on the first draw of the next
+frame. Record what was playing before launch when comparing runs. The report found
+that prior playback could change the timing.
