@@ -2,24 +2,24 @@
 
 Four of them. Breaking one gets a submission rejected, whatever else is right about it.
 
-{{> stub }}
-
 **MUST**, **MUST NOT**, **SHOULD** and **SHOULD NOT** carry the meanings given in
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119). A MUST is checked, and a submission that
 fails one is refused. A SHOULD is checked too, but a reason written into the pull request can
 carry it.
 
-This page is the list a submission is measured against, and nothing more.
-[Guidelines](/develop/guides/publishing/guidelines) has the reasoning, the examples and the
-cases people argue about.
+Read the [repository rules](https://github.com/webosbrew/apps-repo#submit-your-application)
+and [submission template](https://github.com/webosbrew/apps-repo/blob/main/.github/pull_request_template.md)
+when opening a pull request. The [guidelines](/develop/guides/publishing/guidelines)
+explain common review questions.
 
 ## 1. No AI Slop {#no-ai-slop}
 
-* You MUST NOT submit an app produced primarily by AI without meaningful human development
-  or review.
-* You MUST tick the AI disclosure on the pull request template, honestly.
-* You MUST have run the app on a TV, and MUST name the model and webOS release you ran it
-  on. A browser or an emulator alone does not count.
+* You MUST NOT submit an app produced primarily by AI without meaningful human development,
+  testing and review.
+* You MUST disclose AI use in the pull request. Tick the coding agent box when an
+  agent wrote a substantial part of the code. Describe other assistance in the text.
+* You MUST have run the app on a real webOS TV. The template asks you to confirm
+  this. Include the webOS release when reporting a compatibility limit.
 * You MUST be able to say why the code is written the way it is.
 * You SHOULD submit one app rather than a dozen reskins of one.
 * The icon and the description SHOULD be your own work.
@@ -64,6 +64,13 @@ why a rooted app is held to more than a sandboxed one.
 
 See [Honour the Licence](/develop/guides/publishing/guidelines#honour-the-licence) for what
 `pool` declares.
+
+### What the catalogue checks
+
+The [package linter](https://github.com/webosbrew/apps-repo/blob/main/repogen/lintpkg.py)
+checks the source link for `main`. A missing or unreachable repository is an error.
+An unrecognised licence may need manual review. Include the relevant licence file
+and the location of your changes so a reviewer can follow the port back to its source.
 
 ## Report an Inappropriate Application
 
