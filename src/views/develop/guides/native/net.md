@@ -1,9 +1,5 @@
 # Networking
 
----
-
-{{> stub }}
-
 Plain BSD sockets work, and they are the right place to start. The TV also ships libcurl,
 OpenSSL and SDL2_net. Check [Can I Use](/develop/caniuse) for the version on your target.
 
@@ -28,7 +24,7 @@ before webOS 5, webOS
 instead of `libcurl.so.4`.
 
 A shim carries you across that boundary. moonlight-tv ships one at
-`third_party/commons/platform/webos/curl-abi-fix`. It holds no code, only a `DT_NEEDED`
+[curl-abi-fix](https://github.com/mariotaku/commons-c/tree/main/platform/webos/curl-abi-fix). It holds no code, only a `DT_NEEDED`
 entry:
 
 1. Build an empty library named for the SONAME the TV has, and link it against the real
@@ -38,8 +34,8 @@ entry:
 3. Ship the second library with your app.
 
 Your app asks for `libcurl.so.4`, finds the shim you shipped, and the shim pulls in the
-system `libcurl.so.5`. Link curl the normal way and forget the boundary is there. The same
-shape of trick works for any library that only changed its SONAME.
+system `libcurl.so.5`. Check the resulting dependencies with `readelf -d`. A shim can bridge a name change
+only when the functions you call are ABI compatible on both releases.
 
 ### OpenSSL
 
@@ -62,3 +58,29 @@ mDNS client and link your own into the app.
 moonlight-tv takes that route. It carries
 [libmicrodns](https://github.com/videolabs/libmicrodns) in `third_party/`, with a
 `libdns_sd` path beside it as a second option.
+
+## When the server never appears
+
+Offer a manual host and port alongside discovery. If the manual connection works,
+look at multicast delivery and the advertised service type. If it also fails, check
+the server's listening address, port and network isolation first. For HTTPS keep the
+certificate hostname when testing. Replacing it with an IP address can introduce a
+second failure.
+
+## When the catalogue loads but an IPK fails
+
+A catalogue, icon and release asset can come from three different hosts. Follow the
+redirects for the failing asset and record the final hostname, HTTP status and
+`CURLcode`. Avoid recording query strings, which can contain signed download tokens.
+
+| [libcurl result](https://curl.se/libcurl/c/libcurl-errors.html) | First check |
+| --- | --- |
+| `CURLE_COULDNT_RESOLVE_HOST` | Can the TV resolve this hostname? |
+| `CURLE_COULDNT_CONNECT` | Is the service listening on the requested port? |
+| `CURLE_PEER_FAILED_VERIFICATION` | Check the TV clock, hostname, certificate chain and trust store. |
+| `CURLE_OK` with an HTML error page | Check the HTTP status and content before passing the response to the installer. |
+
+Set [CURLOPT_ERRORBUFFER](https://curl.se/libcurl/c/CURLOPT_ERRORBUFFER.html) before
+the transfer. It can tell you which certificate check failed. Keep peer and hostname
+verification enabled. If the server is yours, check that it sends the intermediate
+certificates as well as the leaf.
