@@ -25,6 +25,13 @@ If an app is missing from the catalogue, check the author's releases for a file 
 in `.ipk`. You can install that file from your computer with Dev Manager. Keep the
 release link handy for updates.
 
+### Update or reinstall an app
+
+Open the app's details in Homebrew Channel and choose **Update** if available.
+To reinstall the same version, press **5** on the details screen. The
+[button changes to Reinstall](https://github.com/webosbrew/webos-homebrew-channel/blob/v0.8.0/frontend/views/DetailsPanel.js#L415-L421).
+Check any backup or migration advice from the app author before reinstalling.
+
 ## Keep your apps installed
 
 While the TV is online, open Developer Mode and select **EXTEND** before the counter
@@ -38,7 +45,11 @@ In Dev Manager, open **Info → Renew automatically…**. The
 [Shell Script tab](https://github.com/webosbrew/dev-manager-desktop/blob/main/src/app/info/renew-script/renew-script.component.html)
 lets you save a script for a computer on your network. Schedule it on a machine that
 will be running when renewal is due. Opening the dialog alone schedules nothing.
-Keep the script and the renewal URL private. The URL contains your session token.
+Run it once as a regular user with the TV on and check the remaining time. The
+[script template](https://github.com/webosbrew/dev-manager-desktop/blob/main/src/app/info/renew-script/renew-script.sh.ts)
+uses curl, jq and OpenSSH. After a successful read it can reuse a cached token
+while the TV is off. Keep the script, cache and renewal URL private. The URL
+contains your session token.
 
 If you already use Auto Dev Token Refresh, check the TV's counter even if the app says
 you are registered. [Registration](https://github.com/LucifersCircle/WebOS-Token-Refresh-App/blob/main/src/app/app.js)
