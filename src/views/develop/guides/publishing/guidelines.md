@@ -3,27 +3,30 @@
 Why the [rules](/develop/guides/publishing/rules) read the way they do, and what each one
 looks like against a real submission.
 
-{{> stub }}
-
 Nothing here refuses a submission on its own. The rules page is the list you are measured
 against. This page is what a maintainer is thinking about while they read it, written down
 so the judgement is not a private one.
 
 ## No AI Slop {#no-ai-slop}
 
-The disclosure is a set of checkboxes on the pull request template, running from no AI use
-at all down to *produced primarily by AI without meaningful human development or review*.
-That last box is the rule, in your own words. Tick it honestly and the answer is no.
+The [submission template](https://github.com/webosbrew/apps-repo/blob/main/.github/pull_request_template.md)
+has one coding agent checkbox. Tick it when an agent wrote a substantial part of
+the code. Explain what you reviewed and how you know the app works.
 
-Where the line falls is the part people argue about, so judge the submission rather than the
-tooling:
+Take a player that reconnects after a network error. Can you explain which request
+is still alive when the viewer presses Back, what cancels the retry, and what happens
+if the viewer opens a different stream? A reviewer can follow that path from the
+remote event to the player cleanup. That tells them more about control of the code
+than a count of generated lines.
+
+Other useful questions for review include the following.
 
 * **One app, not one of a dozen.** A web page in a wrapper, reskinned per site, is the shape
   that fills a storefront with nothing. LG's own
   [Content Store](https://us.lgappstv.com/main/tvapp) is the cautionary version, and it is
   what this repository exists not to be.
-* **It has been run on a TV.** Not the browser, not the emulator alone. Say which model and
-  which webOS release you tested on.
+* **It has been run on a TV.** Not the browser, not the emulator alone. Describe the webOS releases
+  your app supports.
 * **The icon and the description are yours.** A stock logo and a paragraph of generated
   blurb read as slop even when the code underneath is fine.
 * **You can answer for it.** A maintainer will ask why something is written the way it is.
@@ -61,8 +64,8 @@ remote in hand, and whether that needs a TV at all.
 A TV is also expensive, and the rest of this rule is about not breaking it. That is mostly
 what your app does outside its own sandbox. An app that stays inside one is hard to do
 lasting damage with, because the [jailer](/develop/guides/vocabulary#jailer) never mounted
-the things worth breaking. A rooted app has no such floor, and what follows is about that
-code: a startup script, or anything your app does once the user has rooted the TV.
+the things worth breaking. Review code that runs with elevated privileges separately.
+A rooted TV can still run ordinary apps inside the jail.
 
 * **Never write to the system partitions.** They are signed squashfs images, and a failed
   write bricks the TV for good. Apply your change at run time and leave the original alone,
@@ -98,7 +101,7 @@ checked:
 
 | `pool` | Means | What the repository requires |
 | --- | --- | --- |
-| `main` | Open source | `sourceUrl` must point at a publicly reachable repository, and that repository should carry a licence |
+| `main` | Public source under the terms described in the [repository README](https://github.com/webosbrew/apps-repo#add-your-application) | `sourceUrl` must point at a publicly reachable repository, and that repository should carry a licence |
 | `non-free` | May be closed source | No source required, unless you ported copyleft code |
 
 A missing or unreachable `sourceUrl` on a `main` package fails the pull request outright. An
@@ -109,6 +112,15 @@ need a human to judge them.
 took code under. Port a GPL project and mark it `non-free` and you have avoided nothing —
 you have written down, in the package file, that you are not publishing source you are
 obliged to publish. That is a refusal.
+
+### A public client for a closed service
+
+A player can publish all its source while depending on a server nobody else can run.
+Describe the client with `pool` and the dependency with `antiFeatures.NonFreeNet`.
+A helpful reason names the service and the feature that needs it. If local playback
+still works offline, say so in the description. The
+[anti-feature list](https://github.com/webosbrew/apps-repo/blob/main/conf/anti-features.yml)
+also covers advertising and tracking.
 
 See [How to Submit](/develop/guides/publishing/how-to) for the rest of the package file.
 
