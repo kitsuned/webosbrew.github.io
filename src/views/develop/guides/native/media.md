@@ -1,9 +1,5 @@
 # Media
 
----
-
-{{> stub }}
-
 webOS exposes several media stacks, and which one a TV has depends on its release. Check
 [Can I Use](/develop/caniuse) for the versions on your target.
 
@@ -111,23 +107,35 @@ Rather than write this out per API, look at what
 [SS4S](https://github.com/mariotaku/ss4s) settles on. It has a backend for every API on
 this page, so its shape is the part they have in common.
 
-```c
-SS4S_Init(argc, argv, &config);
-SS4S_Player *player = SS4S_PlayerOpen();
-SS4S_PlayerVideoOpen(player, &videoInfo);
-SS4S_PlayerAudioOpen(player, &audioInfo);
-/* then, per packet */
-SS4S_PlayerVideoFeed(player, data, size, flags);
-SS4S_PlayerAudioFeed(player, data, size);
-```
-
-Open the player, declare what you are about to send, then feed it encoded packets. You do
-not decode, and you do not draw. The TV does both.
+Follow the [sample's initialisation order](https://github.com/mariotaku/ss4s/blob/main/samples/bigbuckbunny/sample.c).
+Check `SS4S_Init`, create the SDL window and renderer, call `SS4S_PostInit` and
+open the player. Open each stream with its own format information. Route the
+demultiplexed audio packets to `SS4S_PlayerAudioFeed` and the video packets to
+`SS4S_PlayerVideoFeed`.
 
 `SS4S_PlayerGetInfo` reports which module got picked and what it can do, so you can ask at
 runtime instead of hard coding a release.
 
 ### Video
+
+Ask for capabilities before picking the stream. The codec field is a bitmask.
+This helper checks whether the selected backend advertises H.264.
+
+```c
+#include <ss4s.h>
+
+bool offers_h264(void) {
+    SS4S_VideoCapabilities caps = {0};
+    return SS4S_GetVideoCapabilities(&caps) &&
+           (caps.codecs & SS4S_VIDEO_H264) != 0;
+}
+```
+
+A false result also covers a backend that cannot report capabilities. Check
+the return value separately when logging that distinction. Even a positive
+result leaves the stream's profile, dimensions and frame rate to check. The
+[video header](https://github.com/mariotaku/ss4s/blob/main/include/ss4s/video.h)
+also defines flags for source cropping, destination placement and UI compositing.
 
 ### Audio
 
@@ -154,6 +162,29 @@ release. Probing for a symbol beats reading a version number, because it answers
 question you actually have.
 
 ### Hardware Decoding
+
+Start with the [SS4S playback sample](https://github.com/mariotaku/ss4s/blob/main/samples/bigbuckbunny/sample.c).
+The input to its video callback is encoded data with frame boundaries supplied by
+the source. Arbitrary chunks read from a socket may contain half a frame or several.
+
+1. Fill `SS4S_VideoInfo` with the codec and coded dimensions. If you know the frame
+   rate, keep it as a fraction, for example 60000/1001.
+2. Compare `SS4S_PlayerVideoOpen` with `SS4S_VIDEO_OPEN_OK` explicitly. Success is
+   **zero**. Handle an unsupported codec separately from an error opening the backend.
+3. Pass frame start, frame end and keyframe flags from the parser to
+   `SS4S_PlayerVideoFeed`. A complete frame can have both boundary flags.
+4. Stop the producer before closing the video stream. Close the player after the audio
+   and video workers have finished.
+
+The [feed result](https://github.com/mariotaku/ss4s/blob/main/include/ss4s/video.h)
+tells you what to do next.
+
+| Result suffix | Response |
+| --- | --- |
+| `OK` | Continue feeding. Check display placement separately if the screen stays black. |
+| `NOT_READY` | Check whether the decoder is open or being reconfigured. Avoid a tight retry loop. |
+| `REQUEST_KEYFRAME` | Ask a live sender for a keyframe or resume at a suitable keyframe in the file. |
+| `ERROR` | Record the backend, codec and last successful frame before recovering. |
 
 ### Place the Video on Screen
 
@@ -193,8 +224,17 @@ This is the same webOS 4 and 5 split as the NDL codec tables above, and SS4S car
 
 ### Audio and Video Sync
 
-TODO. Kodi has put far more work into this than anything else on the platform. Read theirs
-before writing your own.
+[SS4S_PlayerSetWaitAudioVideoReady](https://github.com/mariotaku/ss4s/blob/main/src/player.c)
+asks a shared audio and video backend to wait for both streams to open. The call only
+reaches a backend that implements the option and shares one context. It gates startup.
+It cannot correct drift ten minutes later.
+
+To distinguish a fixed delay from drift, compare the same sound and picture cue near
+the start and several minutes later. Log queue lengths in milliseconds. At 48 kHz,
+4,800 sample frames represent 100 ms of sound regardless of channel count. If the
+audio queue grows by that amount every minute, changing the initial delay will only
+line things up once. Check sample rates, frame rate fractions and pacing before
+adding an offset.
 
 ## Supported Formats
 
