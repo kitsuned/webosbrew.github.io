@@ -1,4 +1,28 @@
-### DBID: `factory`
+# Low-Level Storage
+
+The table maps factory option names to their exported labels and sample values.
+Use it to interpret an existing dump. The values describe a configuration and
+are unsuitable as defaults for another board.
+
+## How to read a row
+
+* **Category** identifies the database group used for the lookup.
+* **LLS Name** is the field key. Keep the spelling and case when comparing dumps.
+* **Export Option** is a display label. A blank cell means the table has no label
+  for that key.
+* **Example Value** preserves JSON types. For instance, `"6"` is a string and
+  `false` is a boolean. Converting both to display text can hide a type change.
+
+The table generator reads `/etc/factorymanager/db/optionTable.json` for option
+names and `/etc/factorymanager/db/exportOptions.json` for labels. It groups
+`factorydb` and `tv.model` under `factory`. Where an entry has subitems,
+the generator lists the individual named fields.
+
+When comparing two reports, record the firmware release and panel variant with
+each one. A missing row and a row with an explicit value of `false` are different
+observations.
+
+## DBID: `factory`
 
 | Category | LLS Name                     | Export Option                | Example Value       |
 |----------|------------------------------|------------------------------|---------------------|
