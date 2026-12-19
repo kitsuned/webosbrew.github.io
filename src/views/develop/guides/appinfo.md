@@ -1,5 +1,45 @@
 # appinfo.json
 
+The launcher reads this manifest to identify an app and find its entry point.
+Put it in the directory you pass to `ares-package`, alongside the files it names.
+
+## A packaged web app
+
+This example assumes a local HTML page with no Luna calls and an 80 × 80 PNG icon.
+
+```json
+{
+  "id": "com.example.demo",
+  "version": "1.0.0",
+  "vendor": "Example",
+  "type": "web",
+  "title": "First App",
+  "main": "index.html",
+  "icon": "icon.png",
+  "requiredACG": []
+}
+```
+
+* Keep the reverse DNS ID stable across updates. Changing the title does not
+  change which ID you pass to `ares-launch`.
+* Write all three version components. Check the packaged directory for the exact
+  case of each path, especially when building on a case-insensitive filesystem.
+* A [native homebrew app](/develop/guides/native-app/) uses `"type": "native"`
+  and names the installed executable in `main`.
+
+## Why the CLI warns about requiredACG
+
+LG's [Access Control Group guide](https://webostv.developer.lge.com/develop/guides/acg-guide)
+describes three stages. webOS TV 25 and earlier lack this mechanism. On TV 26
+Re:New, declaring the field opts into enforcement. For TV 27 onwards, LG lists
+the field as a Seller Lounge eligibility requirement. The Homebrew Channel
+catalogue has its own [submission process](/develop/guides/publishing/).
+
+An empty list suits an app with no Luna calls. Check the bundled service and
+webOSTV.js helpers too. For example, LG lists additional groups for
+`webOS.deviceInfo` in webOSTV.js 1.2.13 compared with 1.2.12. Recheck the
+table when upgrading the library.
+
 ## Official documentation
 
 * [webOS
@@ -14,11 +54,11 @@ take effect.
 
 ## Undocumented options
 
-## `dialAppName` [string]
+### `dialAppName` [string]
 
 Default: none
 
-Settings this option will expose an application available for launched
+Setting this option makes the application available for launch
 via [DIAL Protocol](https://en.wikipedia.org/wiki/Discovery_and_Launch) (see:
 `/usr/palm/services/com.webos.service.dial`)
 
@@ -128,7 +168,7 @@ Unknown yet. But might be interesting for applications that use keyboard input.
 **Supported only in `netcast` mode**
 
 This replaces `User-Agent` WebAppMgr browser uses. Certain dynamic replacements
-are suported:
+are supported:
 
 * `$browserName$` - `LG Browser`
 * `$browserVersion$` - `8.00.00`
