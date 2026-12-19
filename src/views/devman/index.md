@@ -36,6 +36,19 @@ If you can list installed apps but a download fails, try the author's release pa
 Installing a local IPK separates a download problem from a connection to the TV.
 Only install packages from a source you trust.
 
+### Certificate errors in Homebrew Channel
+
+If you see `unable to get local issuer certificate`, check whether it happens
+on one download or every app. Note the Homebrew Channel version before changing
+system settings. The [changelog](https://github.com/webosbrew/webos-homebrew-channel/blob/main/CHANGELOG.md)
+records a switch to bundled CA certificates in 0.7.0. Older installation advice
+may assume a different trust store. Check for an update in Homebrew Channel or
+use the [official releases](https://github.com/webosbrew/webos-homebrew-channel/releases).
+
+If the TV is rooted, read the project's update instructions first. Replacing
+Homebrew Channel itself can affect the privileged service. Keep any certificate
+checks enabled.
+
 ## When setup fails
 
 * **The TV cannot be reached.** Check its current address, especially after a router
