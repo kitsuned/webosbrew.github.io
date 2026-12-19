@@ -1,53 +1,61 @@
 # Rooting
 
-Decide whether to root your device.
+Decide which features you need before changing the TV. Installing Homebrew Channel
+and giving it root privileges are separate decisions. For app installation alone,
+try the [Developer Mode quick guide](/guides/devmode/quick-guide/).
 
 > [!WARNING]
-> Rooting your TV via software methods is generally safe, and having no consequences even if it fails.<br>
-> However, reckless changes to the system can brick your TV, if you don't have proper knowledge and ignore
-> [warnings](https://rootmy.tv/warning).
+> Changes made with root privileges can prevent the TV from booting. Review the
+> [risks and recovery limits](/guides/rooting/) before changing the system.
 
 {{> rooted-vs-devmode }}
 
 ## Can I root my TV?
 
-Checkout [CanI.RootMy.TV](https://cani.rootmy.tv) for your model and firmware version.
+[CanI.RootMy.TV](https://cani.rootmy.tv) records information by model and firmware.
+Check that you have the **software version** and the **webOS release** in the right
+fields. A software number such as `03.30.60` is a firmware build. A webOS number
+such as `8.3.0` is a platform release. See [Vocabulary](/develop/guides/vocabulary/).
+
+If your build is newer than the last report, treat its status as unknown. Firmware,
+system apps and Developer Mode configuration can change independently. A date on
+a tutorial cannot replace information for the exact build.
 
 ## Rooting methods
 
 ### faultmanager
 
-Works on webOS 4.0 and up, including webOS 9. As of January 2025, no patched firmware exists.
-[Download and instructions](https://github.com/throwaway96/faultmanager-autoroot).
+[What an unknown result means](/guides/rooting/faultmanager/), including the
+difference between a crash report and a confirmed installation.
 
 ### DejaVuln
 
-Works on webOS 3.5 and up. Patches are being rolled out, starting from recent models.
-[Download and instructions](https://github.com/throwaway96/dejavuln-autoroot).
+See the [guide](/guides/rooting/dejavuln/) and the
+[distinction between ASM and CBox](/guides/rooting/asm/).
 
 ### WTA
 
-Patched in recent updates. [Instructions](/rooting/wta)
+[WTA](/guides/rooting/wta/) appears in both TV and signage discussions.
+Check the product line before interpreting an advisory.
 
 ### crashd
 
-[Patched in April 2024](https://gist.github.com/throwaway96/e811b0f7cc2a705a5a476a8dfa45e09f).
+[The crashd history](/guides/rooting/crashd/) explains how permissions can
+change while the firmware number stays the same.
 
 ### RootMy.TV
 
-Worked on TVs running webOS 3~6, patched in 2022, and likely won't work anymore. [Website](https://rootmy.tv/)
+[RootMy.TV v1 and v2](/guides/rooting/rootmytv/) were separate releases.
+A restart alone does not confirm that Homebrew Channel was installed.
 
 ### GetMeNow
 
-Worked on some models running webOS 1~3, won't work after Dev Mode app updates after early 2024.
-[GetMeNow Instructions](/rooting/getmenow)
+[GetMeNow and GetMeIn](/guides/rooting/getmenow/) appear in older instructions
+for early webOS releases.
 
 ### NVM
 
 > [!CAUTION]
-> This method requires opening up your TV. You may **damage your TV permanently** without proper knowledge.
-> Also, some components may have high voltage, **which can be fatal**. Proceed with great caution.
-
-Alternatively, `DEBUG` flag can be modified
-via [hardware modification](https://gist.github.com/throwaway96/827ff726981cc2cbc46a22a2ad7337a1) to gain
-root access for pre-webOS 4.0 models.
+> [NVM debug mode](/guides/rooting/nvm/) concerns board-level settings.
+> Opening a TV exposes dangerous voltages and can cause fatal electric shock.
+> Leave internal work to qualified service personnel.
