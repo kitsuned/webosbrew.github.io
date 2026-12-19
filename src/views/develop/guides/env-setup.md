@@ -11,27 +11,30 @@ macOS. If you want to use Windows, you can use [Windows Subsystem for Linux (WSL
 
 ### Your TV
 
-A stock TV installs nothing but what LG signs. Either turn on
-[Dev Mode](/devmode) or root the TV. Anyone running homebrew does this, so do it before
-you write any code.
-
-The two differ in more than convenience. Dev Mode needs an LG developer account and
-expires, so apps stop after a set time unless you renew it. Rooting removes that limit and
-opens up [system mods](/develop/guides/system-mods) and
-[startup scripts](/develop/guides/startup-script), neither of which Dev Mode can reach.
-
-Once you have a CLI from the next section, register the TV with `ares-setup-device`. You
-only do that once, and both suites share the result.
+For a first app use [Developer Mode](/devmode/). It needs an LG developer account
+and a session you renew. A [system mod](/develop/guides/system-mods/) or a
+[startup script](/develop/guides/startup-script/) has different requirements.
 
 ### A Shell on the TV
 
-`ares-shell` is SSH underneath, so plain `ssh` works too. The Dev Mode server is old
-enough that a current OpenSSH client refuses to talk to it. Add these for that host:
+After installing LG's CLI, check the selected profile and register a TV once.
+Use the address shown in Developer Mode, port `9922` and user `prisoner`.
+Choose a name such as `myTV`. Enable **Key Server** on the TV before fetching
+the key. Enter the passphrase shown on screen when asked.
 
-```text ~/.ssh/config
-HostKeyAlgorithms ssh-rsa
-PubkeyAcceptedKeyTypes ssh-rsa
+```bash
+ares-config --profile-details
+ares-setup-device
+ares-novacom --device myTV --getkey
+ares-device --system-info --device myTV
+ares-shell -d myTV
 ```
+
+The first command should report `tv`. If you work on several webOS platforms,
+select the TV profile with `ares-config --profile tv` before adding the device.
+The last command opens an interactive shell. Use `exit` to return to the
+computer. [LG's pairing guide](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app)
+covers the prompts.
 
 ## Command Line Tools
 
@@ -66,7 +69,7 @@ Install steps and command reference:
 
 ## Setup for Web App Development
 
-Checkout [official manual on webOS TV Developer](https://webostv.developer.lge.com/develop/getting-started/developer-workflow).
+Follow the [webOS TV developer workflow](https://webostv.developer.lge.com/develop/getting-started/developer-workflow).
 
 ## Setup for Native App Development
 
@@ -75,11 +78,11 @@ We provide [unofficial native SDK](https://github.com/webosbrew/native-toolchain
 Download the prebuilt SDK for your OS and CPU architecture. Extract the archive to your preferred location.
 
 ```bash Linux x86_64
-tar -zxf arm-webos-linux-gnueabi_sdk-buildroot.tar.gz
+tar -zxf arm-webos-linux-gnueabi_sdk-buildroot-x86_64.tar.gz
 ```
 
 ```bash Linux aarch64
-tar -jxf arm-webos-linux-gnueabi_sdk-buildroot_linux-aarch64.tar.bz2
+tar -zxf arm-webos-linux-gnueabi_sdk-buildroot-aarch64.tar.gz
 ```
 
 ```bash macOS arm64
@@ -95,6 +98,18 @@ After extracting the SDK, run `relocate-sdk.sh` to update the SDK path.
 ```bash Linux & macOS & WSL
 /path/to/arm-webos-linux-gnueabi_sdk-buildroot/relocate-sdk.sh
 ```
+
+On the computer, check the compiler and toolchain file before configuring a
+project. Set `SDK` to the extracted directory, without a trailing `bin`.
+
+```bash
+export SDK=/path/to/arm-webos-linux-gnueabi_sdk-buildroot
+"$SDK/bin/arm-webos-linux-gnueabi-gcc" -dumpmachine
+test -f "$SDK/share/buildroot/toolchainfile.cmake" && echo "CMake toolchain found"
+```
+
+The compiler should report an ARM target even on an x86 computer. The archive
+suffix identifies the machine running the compiler.
 
 * Previous
   * [Introduction](/develop/guides)
