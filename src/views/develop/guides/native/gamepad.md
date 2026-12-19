@@ -5,32 +5,29 @@ controller API.
 
 ## Pair a Controller
 
-Prefer USB. Most controllers work over it, and it sidesteps the pairing stack entirely.
-
-Bluetooth is the awkward one. Before webOS 5 the TV has no UI for pairing a controller at
-all. Raw `luna://` calls can drive the pairing, but that is not something you can ask a
-viewer to do, so USB is the only real answer on those releases.
-
-From webOS 5 there is a UI and it works. It is still not solid enough to build on, so treat
-a Bluetooth pairing as a bonus rather than the plan.
+Start with a wired USB connection to separate input handling from pairing.
+Bluetooth support depends on the TV and controller. If the TV offers a controller
+pairing menu, pair it there first. Check that the app can also handle a controller
+connected after launch.
 
 ## Read Input
 
 ### With SDL2
 
-Build against [SDL-webOS](https://github.com/webosbrew/SDL-webOS). Upstream SDL2 does not
-run on a TV, so this is the only route, and it is where the handling below lives.
+The following behaviour comes from [SDL-webOS](https://github.com/webosbrew/SDL-webOS).
+Check the version you package before relying on webOS-specific hints.
 
-**From webOS 8.3 the TV takes the controller for itself.** It maps controller input to
-navigation and volume keys, which doubles every button you also read yourself. SDL-webOS
+**From webOS 8.3 the TV can map controller input to navigation and volume keys.**
+This can double a button press that the app also handles. SDL-webOS
 turns that off by default, by setting `cloudgame_active` on its Wayland surface. Set
 `SDL_WEBOS_CLOUDGAME_ACTIVE=false` to hand the buttons back to the TV.
 
-**udev does not work inside the Developer Mode jail.** The sysfs it needs is not exposed to
-a jailed app, so SDL-webOS falls back to polling `/dev/input` every 3 seconds and comparing
-a bitmask of which device nodes exist. It watches `event*`, or `js*` when
-`SDL_LINUX_JOYSTICK_CLASSIC` is set. A controller you pair mid-session takes up to that long
-to show up.
+**Hotplug inside the jail.** When [SDL-webOS detects the sandbox](https://github.com/webosbrew/SDL-webOS/blob/195cc1c52835e9189e13c90b768caeffb0ca9350/src/joystick/linux/SDL_sysjoystick.c#L1134-L1144)
+in a build with udev support, it tries to receive device events over a netlink
+socket. If the socket cannot be opened, the fallback checks `/dev/input` every
+three seconds. It compares a bitmask of `event*` nodes, or `js*` nodes in classic
+joystick mode. In that case a newly connected pad can take a polling interval
+to appear.
 
 **The remote enumerates as an input device, and SDL-webOS already blocks it.** It reports
 itself as `0x9999/0x9999`, "Smart Remote RCU Input, LGE Network Input", which sits in the
