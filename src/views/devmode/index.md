@@ -2,7 +2,6 @@
 
 Use officially supported development mode to install homebrew apps and games.
 
-
 > ### Before You Begin
 >
 > Please read every step carefully before proceeding.
@@ -68,30 +67,54 @@ Now you'll be able to use this account to log in to Developer Mode app on your T
 3. Enable Key Server <i class="bi bi-question-circle-fill" data-bs-toggle="tooltip"
    data-bs-title="Key Server is used when you add TV to your computer"></i>
 
+4. Add the TV in [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop)
+   or LG's CLI. Use the IP address and the case-sensitive **Passphrase** on the TV.
+   The passphrase has six characters. Keep it out of screenshots.
+
+For a graphical setup, follow [webOS Dev Manager](/devman/). To install Homebrew
+Channel and browse the catalogue, continue with the
+[quick guide](/guides/devmode/quick-guide/).
+
+## Check the connection
+
+With [LG's CLI](/develop/guides/env-setup/), register the TV as `myTV` using
+`prisoner` on port `9922`. Skip the first command if you have already registered it.
+
+```bash
+ares-setup-device
+ares-novacom --device myTV --getkey
+ares-device --system-info --device myTV
+```
+
+The second command asks for the passphrase. The last one prints information about the TV.
+Once that works you can close Developer Mode.
+
+## Keep the session active
+
+Open Developer Mode while the TV is online. Check the remaining time, choose **EXTEND**
+before it reaches zero and check the new value. The counter on screen is the one to use,
+even if you have set up automatic renewal.
+
+[LG documents two cases](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app)
+that are easy to miss. The TV can disable Developer Mode on a reboot after time runs out,
+or after ten reboots without a network connection. Disabling it removes apps installed
+through Developer Mode. An expired session cannot be extended. Enable Developer Mode
+again and reinstall the missing apps.
+
 ## Troubleshooting
 
-#### Everytime I restart the TV, "Key Server" is disabled
+### Key Server is off after a restart
 
-Key server only needs to be enabled when you add the TV to ares-cli or webOS Dev Manager.
+This is normal. Key Server supplies the key when pairing a computer. **Dev Mode Status**
+is the switch to check if a previously paired computer can no longer connect.
 
-#### Key Server is enabled, but I can't add the TV to webOS Dev Manager
+### Key Server is on but pairing fails
 
-Make sure your TV and computer are on the same network.
-If you're able to ping the TV from your computer, then you may run into some issues caused by
-EULA acceptance. Try to do the
-following [(source)](https://github.com/webosbrew/dev-manager-desktop/issues/163#issuecomment-1850806539):
+Compare the saved IP address with the one on the TV. Use the **Developer Mode** connection
+in Dev Manager. A successful ping only shows that the address answers ping. It says
+nothing about the key or the SSH service.
 
-1. Navigate on your TV to: settings/general/user agreements
-2. Uncheck each user agreement option which forces the TV to reboot. After which, any app you open will
-   force you to re-check the EULA.
-3. Then open the developer mode app and click "Key Server".
-
-## Important Notes
-
-* Developer Mode has a time limit of 1000 hours. Once expired, apps installed via Developer Mode will be removed.
-  You can reset the timer in the Developer Mode app.
-* You can only log in to one TV at a time with the same developer account. If you log in to another TV, the previous
-  TV will be logged out, disabling Developer Mode.
-* When you add the TV to webOS Dev Manager, the IP you use may change. To prevent this, you can set a static IP for
-  your TV.
-    
+If the TV has pending user agreements, review them under **Settings → General → User
+Agreements**. [One report](https://github.com/webosbrew/dev-manager-desktop/issues/163#issuecomment-1850806539)
+links a Key Server failure to the agreement screen. Try pairing again after resolving
+any prompts.
