@@ -1,8 +1,60 @@
 # Web development
 
-> [!NOTE]
-> Checkout webOS
-> [official documentation](https://webostv.developer.lge.com/develop/getting-started/build-your-first-web-app)
+A packaged web app loads its HTML, CSS and JavaScript from the installed IPK.
+Start with [LG's basic template](https://webostv.developer.lge.com/develop/getting-started/build-your-first-web-app)
+and check the [engine on the oldest release you support](/develop/guides/web-app/web-engine/).
+
+## Build a menu that works without a pointer
+
+Replace `index.html` in the basic template with this small page. It uses two real
+buttons so both pointer clicks and keyboard activation reach the same handler.
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>First App</title>
+  <style>
+    body { background: #171923; color: white; padding: 8%; font: 32px sans-serif; }
+    button { font: inherit; margin: 12px; padding: 16px 32px; }
+    button:focus { outline: 6px solid #ffc857; }
+  </style>
+</head>
+<body>
+  <button>Library</button>
+  <button>Settings</button>
+  <p id="status">Choose a section</p>
+  <script>
+    var items = document.getElementsByTagName("button");
+    function activate() {
+      this.focus();
+      document.getElementById("status").textContent = this.textContent;
+    }
+    items[0].onclick = items[1].onclick = activate;
+    document.addEventListener("keydown", function (event) {
+      if (event.keyCode === 37 || event.keyCode === 39) {
+        event.preventDefault();
+        items[event.keyCode === 37 ? 0 : 1].focus();
+      }
+    });
+    items[0].focus();
+  </script>
+</body>
+</html>
+```
+
+Launch the app without moving the remote. Right should focus **Settings** and
+OK should change the text below it. Click **Library** with the pointer and switch
+back to arrows. The click explicitly moves focus, so the highlight stays useful
+when the pointer disappears. Let the focused button handle Enter. Calling
+`click()` again in the key handler can activate it twice.
+
+[LG's remote guide](https://webostv.developer.lge.com/develop/guides/magic-remote)
+lists the key codes and how pointer mode changes to five-way navigation. If a
+key appears to be lost, inspect `document.activeElement` and log the key before
+the application handles it. Check the [web inspector](/develop/guides/inspect-web-app/)
+on the installed app.
 
 ## Undocumented features
 
