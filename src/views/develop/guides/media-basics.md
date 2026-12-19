@@ -1,9 +1,5 @@
 # Media Basics
 
----
-
-{{> stub }}
-
 How media works on a TV before you write any code: which formats it takes, who does the
 decoding, and how video and your UI end up on screen together.
 
@@ -27,12 +23,15 @@ usually to re-encode into something it accepts, not to decode it yourself.
 
 ## Changing the Video Size Restarts the Pipeline
 
-The dimensions of a stream are not a property you can set on the fly. Changing them means
-tearing the pipeline down and building it again, so expect a visible gap in playback each
-time.
+Distinguish the dimensions in the encoded stream from the rectangle on screen.
+Moving a preview into a corner changes the destination. With SS4S, try
+`SS4S_PlayerVideoSetDisplayArea` and check its result. Leave the decoder alone
+while the coded dimensions stay the same.
 
-Keep it away from anything that fires often. A resize driven by every layout change will
-stall playback rather than adjust it.
+Switching a live encoder from 720p to 1080p changes the input. The NDL and lgnc
+backends can close and reopen the decoder inside `SS4S_PlayerVideoSizeChanged`.
+Allow for a gap and keep old packets out of the new stream. See the
+[SS4S implementation](https://github.com/mariotaku/ss4s/blob/main/src/video.c).
 
 ## Video and the UI Are Separate Layers
 
@@ -81,7 +80,6 @@ the picture. It sits on top of it.
   </g>
 </svg>
 
-
 So you have to punch a hole. Leave the region where the video belongs fully transparent, and
 the compositor shows the video layer through it. Paint an opaque background there instead
 and you cover the video completely, while playback runs on happily and reports nothing
@@ -127,10 +125,20 @@ you are feeding it from yours.
 
 Do not go looking for the decoded frames. You hand the pipeline encoded data, NALUs for
 H.264 and the equivalent for anything else, and the TV decodes and draws it on its own
-layer. Every webOS backend in SS4S reports `SS4S_VIDEO_CAP_OUTPUT_DIRECT`, which means
-exactly that: it renders to its own sink, and there is no frame callback to attach. Nothing
-gives you the decoded picture back.
+layer. The [SS4S video interface](https://github.com/mariotaku/ss4s/blob/main/include/ss4s/video.h)
+exposes feed and display area calls. It has no callback for retrieving decoded
+frames.
 
-> [!NOTE]
-> The specific traps here are not written up yet. If you have chased a crash down to a
-> particular ordering or a particular thread, the page needs it.
+Log the order of feed, resize, HDR change and close calls with thread IDs and a
+stream number. Try switching streams while data is arriving and again after stopping
+the producer. A difference gives you a smaller case to debug.
+
+[SS4S protects an active feed](https://github.com/mariotaku/ss4s/blob/main/src/video.c)
+while the decoder changes size. Its webOS 5 NDL backend can also unload and reload
+when HDR metadata is cleared. Those operations can race with a producer even when
+the user never pressed Stop.
+
+At shutdown, stop accepting packets, let each worker finish with its stream and join
+the workers before freeing the player. The [threaded sample](https://github.com/mariotaku/ss4s/blob/main/samples/av-threaded/sample.c)
+shows the order. A guard inside a feed call cannot save a thread that calls through
+a player pointer after the player has been freed.
