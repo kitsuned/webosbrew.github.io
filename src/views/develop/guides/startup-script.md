@@ -1,9 +1,5 @@
 # Startup Script
 
----
-
-{{> stub }}
-
 A startup script runs when the TV boots, outside any app sandbox. It needs a rooted
 TV. See [Rooting](/rooting) first.
 
@@ -37,11 +33,11 @@ mkdir -p /var/lib/webosbrew/init.d && ln -sf /media/developer/apps/usr/palm/appl
 Removing it is the mirror image:
 
 ```bash
-rm -rf /var/lib/webosbrew/init.d/50-yourappid
+unlink /var/lib/webosbrew/init.d/50-yourappid
 ```
 
-Both are safe to run twice, which matters because your app cannot assume the state it
-last left. [custom-screensaver](https://github.com/webosbrew/custom-screensaver/blob/31b95ab228d1fb0574406553f47f975f251723d3/frontend/views/MainPanel.js#L92-L96)
+Check for an existing link before removal. A dangling symlink can still exist after
+the app is gone. [custom-screensaver](https://github.com/webosbrew/custom-screensaver/blob/31b95ab228d1fb0574406553f47f975f251723d3/frontend/views/MainPanel.js#L92-L96)
 shows an app wiring this to its own install and remove.
 
 ## Write a Script
@@ -52,19 +48,19 @@ the launcher's, and does nothing else.
 ```bash apply.sh
 #!/bin/sh
 
-set -e -o pipefail
+set -e
 
 MOUNT_TARGET="/usr/palm/applications/com.webos.app.screensaver/qml/main.qml"
 QML_PATH="$(dirname "$(realpath "$0")")/screensaver-main.qml"
 
-if [[ ! -f "$MOUNT_TARGET" ]]; then
+if [ ! -f "$MOUNT_TARGET" ]; then
     echo "[-] Target file does not exist: $MOUNT_TARGET" >&2
     exit 1
 fi
 
 if ! findmnt "$MOUNT_TARGET"; then
     mount --bind "$QML_PATH" "$MOUNT_TARGET"
-    echo "[+] Enabled succesfully" >&2
+    echo "[+] Enabled successfully" >&2
 else
     echo "[~] Enabled already" >&2
 fi
@@ -88,13 +84,13 @@ There is no log. The Homebrew Channel starts the whole chain with
 `run-parts /var/lib/webosbrew/init.d`. Neither captures anything. Your script inherits
 whatever stdout and stderr early boot happened to hand it, and nothing is keeping them.
 
-So redirect the output yourself. First line of your script:
+So redirect the output yourself. Place the redirect just after the shebang.
 
 ```bash
-exec >>/var/lib/webosbrew/myscript.log 2>&1
+exec >/var/lib/webosbrew/myscript.log 2>&1
 ```
 
-Everything printed after that lands in the file, stderr included.
+This keeps only the latest run. Rotate the file first if you need the previous boot.
 
 Use `/var/lib/webosbrew/` rather than `/tmp` if you want to compare one boot against the
 last. `/tmp` is writable too, and cleared on every boot, which loses the log of the boot
@@ -123,13 +119,31 @@ get exactly one boot to put things right.
 > network has root on the TV. Fix the script and reboot, rather than leaving the TV sitting
 > in failsafe.
 
-If you need to trip it deliberately, or clear it by hand, it is only a file:
+### Failsafe after a quick reboot
 
-```bash
-rm -f /var/luna/preferences/webosbrew_failsafe && sync -f /var/luna/preferences
-```
+The [startup sequence](https://github.com/webosbrew/webos-homebrew-channel/blob/main/services/startup.sh)
+starts its ten-second wait **after** `run-parts` returns. It may start well after
+the picture appears. Restarting immediately to test a second change can leave the
+marker behind even if the first change worked.
+
+The [OpenLGTV failsafe FAQ](https://discord.com/channels/407937994037919756/1254454110204465152/1254454110204465152)
+gives an example. If the script starts 30 seconds into boot and hooks take 5 seconds,
+the marker can still be present 44 seconds into boot. Those are example timings.
+A hook that waits indefinitely for a network connection can hold the marker much
+longer. Give each wait a timeout and log when the hook starts and finishes.
 
 ### The Script Never Runs
 
-Check the filename first. A character outside `a-zA-Z0-9-_` is enough, and so is a missing
-executable bit.
+Check the entry without running the entire startup sequence.
+
+```bash
+hook=/var/lib/webosbrew/init.d/50-yourappid
+ls -l "$hook"
+test -x "$hook" && echo executable
+readlink "$hook"
+```
+
+A name like `50-yourappid.sh` contains a dot and can be skipped even when its
+target is executable. The target itself can end in `.sh`. Check the first line
+for a valid interpreter and use Unix line endings. If none of the hooks ran,
+check for a failsafe notification before changing individual permissions.
