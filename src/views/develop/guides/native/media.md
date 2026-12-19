@@ -107,23 +107,35 @@ Rather than write this out per API, look at what
 [SS4S](https://github.com/mariotaku/ss4s) settles on. It has a backend for every API on
 this page, so its shape is the part they have in common.
 
-```c
-SS4S_Init(argc, argv, &config);
-SS4S_Player *player = SS4S_PlayerOpen();
-SS4S_PlayerVideoOpen(player, &videoInfo);
-SS4S_PlayerAudioOpen(player, &audioInfo);
-/* then, per packet */
-SS4S_PlayerVideoFeed(player, data, size, flags);
-SS4S_PlayerAudioFeed(player, data, size);
-```
-
-Open the player, declare what you are about to send, then feed it encoded packets. You do
-not decode, and you do not draw. The TV does both.
+Follow the [sample's initialisation order](https://github.com/mariotaku/ss4s/blob/main/samples/bigbuckbunny/sample.c).
+Check `SS4S_Init`, create the SDL window and renderer, call `SS4S_PostInit` and
+open the player. Open each stream with its own format information. Route the
+demultiplexed audio packets to `SS4S_PlayerAudioFeed` and the video packets to
+`SS4S_PlayerVideoFeed`.
 
 `SS4S_PlayerGetInfo` reports which module got picked and what it can do, so you can ask at
 runtime instead of hard coding a release.
 
 ### Video
+
+Ask for capabilities before picking the stream. The codec field is a bitmask.
+This helper checks whether the selected backend advertises H.264.
+
+```c
+#include <ss4s.h>
+
+bool offers_h264(void) {
+    SS4S_VideoCapabilities caps = {0};
+    return SS4S_GetVideoCapabilities(&caps) &&
+           (caps.codecs & SS4S_VIDEO_H264) != 0;
+}
+```
+
+A false result also covers a backend that cannot report capabilities. Check
+the return value separately when logging that distinction. Even a positive
+result leaves the stream's profile, dimensions and frame rate to check. The
+[video header](https://github.com/mariotaku/ss4s/blob/main/include/ss4s/video.h)
+also defines flags for source cropping, destination placement and UI compositing.
 
 ### Audio
 
