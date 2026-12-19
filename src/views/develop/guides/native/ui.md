@@ -1,9 +1,5 @@
 # UI
 
----
-
-{{> stub }}
-
 A native app draws its own interface. System apps use Qt, but the Qt version changes
 between releases, and SDL2 reaches further back. Check [Can I Use](/develop/caniuse)
 before you pick one.
@@ -36,12 +32,44 @@ version moves between releases though, so it does not reach as far back as SDL2.
 
 ### Create a Window
 
-[Wayland](/develop/guides/wayland) covers the window pitfalls per release.
+The [native template](https://github.com/webosbrew/template-native-gui-app/blob/master/src/myapp.c)
+opens a fullscreen window, creates a renderer and gives LVGL a draw buffer. Keep the
+event pump and LVGL timer handler running even while a menu is idle. Move slow network
+requests out of that loop so the viewer can still press Back.
 
 ### Scale for a TV Screen
 
+Pick a design size and keep layout, drawing and hit testing in the same coordinate
+system. With an SDL renderer, a logical size lets SDL scale drawing and map pointer
+events back to the design coordinates.
+
+```c
+if (SDL_RenderSetLogicalSize(renderer, 1280, 720) < 0) {
+    SDL_Log("Logical size failed: %s", SDL_GetError());
+}
+```
+
+With this [SDL setting](https://wiki.libsdl.org/SDL2/SDL_RenderSetLogicalSize),
+a button at the centre is still at (640, 360) in your layout. Scaling a mouse event
+again moves the hit area away from the button. If your GUI toolkit already handles
+the conversion, let it own scaling instead. See [Wayland](/develop/guides/wayland/)
+for the difference between window and drawable size.
+
 ### Fonts
+
+Bundle a font licensed for redistribution and keep its licence with the package.
+For LVGL's bitmap fonts, include the character ranges for translated labels as well
+as digits, punctuation and icons. A label that works in English can turn into boxes
+as soon as the viewer changes language. Check accented names and a long title in a
+focused row, where a border can eat into the text.
 
 ### Focus and Navigation
 
-Input arrives from a remote, not a mouse. See [TV Remote](/develop/guides/native/remote).
+Give the first enabled control visible focus on entry. Draw focus separately from
+hover. A pointer can disappear while a menu stays open. Move focus to the clicked
+item so the next arrow starts there. When a dialog closes, return focus to the
+control that opened it, or to the nearest surviving row if it was deleted.
+
+Try the whole menu using only arrows, OK and Back. Then repeat with a pointer and
+switch back to arrows halfway through. [TV Remote](/develop/guides/native/remote/)
+covers the events behind that transition.
