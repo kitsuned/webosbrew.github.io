@@ -1,53 +1,61 @@
-# Install Updatable Third-Party Apps on LG TVs
+# Install Third-Party Apps with Developer Mode
 
-Install third-party apps on LG TVs using **webOS Dev Manager** and **LG Developer Mode auto-renewal** - completely free.
+Use a computer to install Homebrew Channel once. After that you can browse, install and
+update apps from the TV using the remote.
 
-**Requirement**: LG TV running webOS 2015+
-- Install extra apps not available on the LG Content Store, such as:
-  - [Ad-free YouTube](https://github.com/webosbrew/youtube-webos/) (with SponsorBlock)
-  - [Kodi](https://kodi.tv/)
-- Does *not* void your warranty
-- [Rooting](https://www.webosbrew.org/rooting/) is *not* needed 
-- Safe if done correctly
-- Beginner-friendly guide
+## Pair TV to Computer & Install Homebrew
 
-## Guide
+1. [Enable Developer Mode](/devmode/). After the TV restarts, reopen the app, check
+   **Dev Mode Status** and turn on **Key Server**. Leave this screen open.
+2. Download [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest)
+   for your computer from **Assets**.
+3. Add a TV and select **Use Developer Mode**. Enter the IP address and the six-character
+   **Passphrase** shown by the TV. Capitalisation matters.
+4. Choose **Finish**, then open **Apps → Available** and install **Homebrew Channel**.
+5. Check that Homebrew Channel appears in the installed app list. Close Developer Mode.
+   You can leave Key Server off between pairings.
 
-### Pair TV to Computer & Install Homebrew
+## Using Homebrew Channel
 
-1. Follow the steps **[here](https://www.webosbrew.org/devmode)** to enable Developer Mode on your TV. 
-   - Leave the Developer Mode app running.
-2. Install the latest **[webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases)**
-   - Download the version under **Assets** for your OS.
-3. Open **webOS Dev Manager**:  
-   - Select **Use Developer Mode** → Next → Skip  
-   - Copy the **Paraphrase** and **IP Address** from the Developer Mode app on your TV  
-   - Paste both into the Dev Manager and click **Finish**
-4. In the Dev Manager app:  
-   - Click **Apps** → **Available**  
-   - Install the **Homebrew Channel** app
-5. You may now **close the Developer Mode app** on your TV
+Press **Home** on the remote. Open **Homebrew Channel**, select an app and read its
+requirements before installing. Skip apps that require root. Installing Homebrew Channel
+through Developer Mode gives you the catalogue and keeps the Developer Mode time limit.
 
-### Using Homebrew Channel
+If an app is missing from the catalogue, check the author's releases for a file ending
+in `.ipk`. You can install that file from your computer with Dev Manager. Keep the
+release link handy for updates.
 
-1. Press the **Home** button on your remote
-2. Open the **Homebrew Channel** app
-3. Browse the available third-party apps and install as needed
+### Update or reinstall an app
 
-The **YouTube Ad-free** app requires you to uninstall the stock YouTube app first.
+Open the app's details in Homebrew Channel and choose **Update** if available.
+To reinstall the same version, press **5** on the details screen. The
+[button changes to Reinstall](https://github.com/webosbrew/webos-homebrew-channel/blob/v0.8.0/frontend/views/DetailsPanel.js#L415-L421).
+Check any backup or migration advice from the app author before reinstalling.
 
-You’ll also update apps from this same interface in the future.
+## Keep your apps installed
 
-### Auto-Renew Developer Mode (Recommended)
+While the TV is online, open Developer Mode and select **EXTEND** before the counter
+reaches zero. Check that the time increased. If the session expires, the TV can remove
+your apps at the next reboot. See
+[LG's session rules](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app).
 
-> [!important]  
-> LG Developer Mode expires after **42 days**, which deletes Homebrew apps. 
-> Use this method to keep it refreshed automatically
+### Auto-Renew Developer Mode
 
-1. Open the **Homebrew Channel**
-2. Install the **Auto Dev Token Refresh** app
-3. Open the app and click **Renew Automatically**
-4. *(Optional)* You can delete the app - the auto-renewal will stay active
+In Dev Manager, open **Info → Renew automatically…**. The
+[Shell Script tab](https://github.com/webosbrew/dev-manager-desktop/blob/main/src/app/info/renew-script/renew-script.component.html)
+lets you save a script for a computer on your network. Schedule it on a machine that
+will be running when renewal is due. Opening the dialog alone schedules nothing.
+Run it once as a regular user with the TV on and check the remaining time. The
+[script template](https://github.com/webosbrew/dev-manager-desktop/blob/main/src/app/info/renew-script/renew-script.sh.ts)
+uses curl, jq and OpenSSH. After a successful read it can reuse a cached token
+while the TV is off. Keep the script, cache and renewal URL private. The URL
+contains your session token.
+
+If you already use Auto Dev Token Refresh, check the TV's counter even if the app says
+you are registered. [Registration](https://github.com/LucifersCircle/WebOS-Token-Refresh-App/blob/main/src/app/app.js)
+only tells you the external service has your token. Users have
+[reported missed renewals](https://github.com/LucifersCircle/WebOS-Token-Refresh-App/issues/12).
+Use **EXTEND** while there is still time.
 
 ## Other Recommended Apps
 
@@ -60,6 +68,6 @@ Install via LG Content Store. [How to Use Stremio](https://bye.undi.rest)
 Install via LG Content Store or Homebrew Channel (for faster updates). [Jellyfin Clients / Tools](https://fmhy.net/video-tools#jellyfin-tools)
 
 ---
-Proudly backed by [FMHY](https://fmhy.net/) and [webOS Homebrew](https://www.webosbrew.org/). 
+Proudly backed by [FMHY](https://fmhy.net/) and [webOS Homebrew](https://www.webosbrew.org/).
 
 Guide Written by [wispy](https://gist.github.com/VVispy/)
