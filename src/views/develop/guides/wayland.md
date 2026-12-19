@@ -12,13 +12,14 @@ requests to an interface between releases and leaves the interface version at `1
 same request sits at a different opcode on a different TV, and the version handshake gives
 you no warning.
 
-`wl_webos_shell_surface` shows the pattern:
+Compare the [extracted shell definitions](https://github.com/webosbrew/wayland-protocols/tree/main/protocols/merged).
+These samples all advertise `wl_webos_shell_surface` version 1.
 
 | webOS | Requests |
 | --- | --- |
 | 1.2 | `set_location_hint`, `set_state`, `set_property` |
-| 5.3 | those three, plus `set_key_mask` |
-| 10.2 | those four, plus `set_size` |
+| 1.4 and 5.3 | those three, plus `set_key_mask` |
+| 6.2 and 10.2 | those four, plus `set_size` |
 
 Appending a request leaves earlier opcodes intact, but a client can still send an
 unsupported request to an older TV. Inserting a request also shifts later opcodes.
