@@ -1,13 +1,13 @@
 # Cryptography
 
-Every TV carries OpenSSL, and every TV carries a different one. That is a problem for a TLS
-connection, and just as much for a hash or a cipher, because `libssl` and `libcrypto` move
-together.
+A native app can fail before opening its first connection if the loader cannot
+find the OpenSSL libraries it was linked against. Check both `libssl` and
+`libcrypto` when choosing a deployment target.
 
 ## The Trap
 
 OpenSSL crosses four SONAMEs between webOS 1 and webOS 11. A binary linked against one
-will not start on a TV carrying another.
+requires the exact name in its dependency list. Some releases ship more than one.
 
 | webOS | OpenSSL | SONAME |
 | --- | --- | --- |
@@ -21,8 +21,8 @@ will not start on a TV carrying another.
 not only a TLS problem. An app that never opens a socket, and only wants SHA-256 or AES, is
 tied to the same narrow band of TVs.
 
-Note the webOS 5 boundary. The OpenSSL version does not change there, only the SONAME, so
-the same code is unreachable across it.
+The 4.10 and 5.x rows both list OpenSSL 1.0.2. A binary requesting
+`libssl.so.1.0.0` still needs that name even when `libssl.so.1.0.2` is present.
 
 A connection can also fail after the libraries load. Protocol versions, cipher suites
 and the certificate chain all matter. The OpenSSL version string alone cannot tell you
