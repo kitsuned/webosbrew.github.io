@@ -3,8 +3,6 @@
 The route from an empty directory to an app in the
 [homebrew app repository](https://repo.webosbrew.org/).
 
-{{> stub }}
-
 This page covers the order of the steps and which tool does each one. Steps 2 to 4 are a
 loop. Each tool documents its own flags.
 
@@ -38,7 +36,30 @@ Three routes put an IPK on a TV. Pick whichever suits you.
 | --- | --- |
 | [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) | A desktop app, and the easiest start on Windows |
 | `ares-install` then `ares-launch` | Scripting and CI |
-| Homebrew Channel | A rooted TV |
+| Homebrew Channel | Installing a published app from the catalogue |
+
+### Run the loop from a terminal
+
+Here is a web app example using [LG's CLI](https://github.com/webos-tools/cli).
+Assume `dist/` contains the finished app with `appinfo.json` at its root.
+Replace `myTV`, the file name printed by the packager and the app ID with your own.
+
+```bash
+ares-setup-device --list
+ares-package dist
+ares-install -d myTV ./com.example.demo_1.0.0_all.ipk
+ares-install -d myTV --list
+ares-launch -d myTV com.example.demo
+```
+
+The package path belongs to the computer. The last argument to `ares-launch` is
+the `id` in the installed app's manifest. The same install and launch commands work
+for a native IPK produced by CPack.
+
+If the app still looks like yesterday's build, compare the installed version with the
+one you just packaged. Check the target device and the contents of `dist/` before
+changing the source again. Close the running instance before repeating the loop with
+`ares-launch -d myTV --close com.example.demo`.
 
 ## 4. Test and Debug
 
@@ -60,8 +81,8 @@ real firmware data, so you catch a problem before a user does.
 
 | Tool | Checks |
 | --- | --- |
-| `webosbrew-toolbox-elf-verify` | One executable, reporting missing libraries and symbols per firmware |
-| `webosbrew-toolbox-ipk-verify` | A whole IPK, and which releases it should run on |
+| `webosbrew-elf-verify` | One executable, reporting missing libraries and symbols per firmware |
+| `webosbrew-ipk-verify` | A whole IPK, and which releases it should run on |
 
 `ipk-verify` is not only for native code. Per firmware release it checks a native binary
 for missing libraries and symbols, a web app's ES syntax level against that firmware's
@@ -75,6 +96,17 @@ a clean report as a strong hint and still put the app on a real TV.
 
 Both read firmware symbol data from `webosbrew-toolbox-fw-symbols`.
 
+Run the verifier on the file you intend to distribute.
+
+```bash
+webosbrew-ipk-verify --details ./com.example.demo_1.0.0_all.ipk
+```
+
+Look at individual rows as well as the [exit code](https://github.com/webosbrew/dev-toolbox-cli#exit-codes).
+A warning about a lazily bound function can coexist with a successful exit. Exercise
+the feature that calls that function. Exit code 4 means there was no matching
+firmware data to check.
+
 ## 6. Publish It
 
 That is development done. Getting the app to users is its own job, and
@@ -82,7 +114,6 @@ That is development done. Getting the app to users is its own job, and
 [rules](/develop/guides/publishing/rules) are, then
 [how to submit](/develop/guides/publishing/how-to), which is hosting the release, writing
 the package file and opening the pull request.
-
 
 * Previous
     * [Environment Setup](/develop/guides/env-setup)
