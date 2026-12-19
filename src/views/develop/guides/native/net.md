@@ -23,19 +23,22 @@ before webOS 5, webOS
 [shipped libcurl as `libcurl.so.5`](https://www.openembedded.org/pipermail/openembedded-core/2017-February/132583.html)
 instead of `libcurl.so.4`.
 
-A shim carries you across that boundary. moonlight-tv ships one at
-[curl-abi-fix](https://github.com/mariotaku/commons-c/tree/main/platform/webos/curl-abi-fix). It holds no code, only a `DT_NEEDED`
-entry:
+[Moonlight's packaging rules](https://github.com/mariotaku/moonlight-tv/blob/main/cmake/PackageWebOS.cmake)
+install a small [compatibility library](https://github.com/mariotaku/commons-c/tree/main/platform/webos/curl-abi-fix)
+to bridge the two names. For a build linked to `libcurl.so.4`, the chain on
+an older release looks like this.
 
-1. Build an empty library named for the SONAME the TV has, and link it against the real
-   libcurl.
-2. Build a second empty library named for the SONAME your app links, and link that
-   against the first.
-3. Ship the second library with your app.
+| Object | Dependency |
+| --- | --- |
+| App executable | `libcurl.so.4` |
+| Bundled shim named `libcurl.so.4` | `libcurl.so.5` |
+| TV's `libcurl.so.5` | Supplies the curl functions |
 
-Your app asks for `libcurl.so.4`, finds the shim you shipped, and the shim pulls in the
-system `libcurl.so.5`. Check the resulting dependencies with `readelf -d`. A shim can bridge a name change
-only when the functions you call are ABI compatible on both releases.
+The build uses a placeholder to give the shim the right `DT_NEEDED` entry. **Ship
+only the shim.** The [build-time placeholder](https://github.com/mariotaku/commons-c/blob/main/platform/webos/curl-abi-fix/sys-placeholder/lib.c)
+calls `abort()` if loaded. Check both dependencies with `readelf -d` and make
+sure the real system library wins on a release with a matching SONAME.
+A name shim only works for functions with compatible ABIs.
 
 ### OpenSSL
 
