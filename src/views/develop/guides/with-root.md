@@ -2,8 +2,6 @@
 
 What a rooted TV lets an app do that the jail will not, and what that costs you.
 
-{{> stub }}
-
 Root is not a step in developing for webOS. Most apps never need it, and an app that asks
 for it reaches a much smaller audience, since the user has to root the TV first. See
 [Rooting](/rooting) before any of this.
@@ -23,6 +21,24 @@ real filesystem.
 The two are usually one job. A mount does not survive a reboot, so a mod is the change plus
 a script that reapplies it every time the TV starts. Shipping a mod means shipping both, and
 removing one means removing both.
+
+## Make the privilege boundary visible
+
+Consider a screensaver app with a preview and an option to replace the system
+screensaver. Drawing a preview needs a window. Applying the replacement changes a
+system path. Keep the two actions separate.
+
+* Open the preview in Developer Mode. If the privileged service is unavailable,
+  explain why **Apply** is unavailable and keep **Preview** working.
+* Check the target file and the result of the mount before reporting success.
+  An enabled checkbox records intent. It cannot tell you whether the mount worked.
+* Provide **Restore default** while the app is still installed. Disable the startup
+  hook first, then undo the current mount. Check both immediately and after a boot.
+
+The [release manifest generator](https://github.com/webosbrew/dev-toolbox-cli/blob/main/packages/gen-manifest/src/main.rs)
+accepts `--root optional` for this split. Use `--root true` when the entire app
+requires root and `--root false` when it runs without it. These values describe
+requirements to the installer. They grant no privileges.
 
 ## What It Costs
 
