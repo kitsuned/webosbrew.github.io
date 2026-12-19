@@ -1,9 +1,5 @@
 # System Mods
 
----
-
-{{> stub }}
-
 A system mod changes webOS itself instead of adding a separate app. It does not edit
 system files in place, because it cannot. It mounts its own copy over the original, and a
 [startup script](/develop/guides/startup-script) redoes that on every boot.
@@ -30,53 +26,52 @@ change has to be applied at run time, over the top.
 
 ### Replace One File
 
-`mount --bind` puts your file where the original was.
+A file bind mount replaces the view of one file for processes that open the path
+after the mount. A program that already loaded its configuration may keep using the
+old data. Try a temporary file before changing a running app.
 
 ```bash
-# Put the replacement somewhere writable. /tmp is cleared on boot, which suits a test.
-echo 'Hello world!' > /tmp/motd
-
-# Mount it over the read only original
-mount --bind /tmp/motd /etc/motd
+demo=$(mktemp -d) || exit 1
+echo original > "$demo/label"
+echo preview > "$demo/new-label"
+mount --bind "$demo/new-label" "$demo/label" && cat "$demo/label"
 ```
+
+Unmount with `umount "$demo/label"` before starting the directory example.
 
 ### Replace a Whole Directory
 
-The same call takes a directory.
+A directory bind mount hides every existing entry at the target. Try this in a
+temporary directory before considering a real application directory. Use a fresh
+directory so the example only touches its own files.
 
 ```bash
-mount --bind /tmp/my-example-directory /etc/ssl/certs
+demo=$(mktemp -d) || exit 1
+mkdir "$demo/original" "$demo/replacement"
+echo original > "$demo/original/label"
+echo preview > "$demo/replacement/label"
+mount --bind "$demo/replacement" "$demo/original"
+cat "$demo/original/label"
+umount "$demo/original"
+cat "$demo/original/label"
 ```
 
-[custom-screensaver](https://github.com/webosbrew/custom-screensaver/blob/main/assets/apply.sh)
-does exactly this.
+You should see `preview`, then `original`. If the first read still says
+`original`, check the error from `mount`. The [custom screensaver](https://github.com/webosbrew/custom-screensaver/blob/main/assets/apply.sh)
+uses a file mount, which leaves adjacent resources alone.
 
 ### Add Files to a Directory
 
-A bind mount hides whatever was there. To add files and keep the originals, stack an
-overlay. This example adds a service interface to the SSAP server:
-
-```bash
-# Config overrides, on a writable partition
-mkdir -p /home/root/extra-interfaces
-
-echo '{"service": "com.webos.service.acb","methods": [{"path": "/getForegroundAppInfo","description": "get foreground lol","requiredPermissions": ["LAUNCH"]}]}' > /home/root/extra-interfaces/com.webos.service.acb.interface
-
-# Your files now show up alongside the existing ones, not instead of them
-mount -t overlay overlay -olowerdir=/usr/palm/services/com.webos.service.secondscreen.gateway/interfaces:/home/root/extra-interfaces /usr/palm/services/com.webos.service.secondscreen.gateway/interfaces
-
-# Restart ssap so it reads them. It comes back on its own when killed.
-pkill -9 -f ss.apiadapter ; pkill -9 -f ss.gateway
-```
+If a mod needs its own images, keep them in the app directory and refer to them
+from the replacement file where possible. Replacing a whole resource directory
+with a copy from an earlier release also hides files added by a firmware update.
 
 ### Make a Directory Writable
 
-A writable overlay is the only way to *remove* a file, and it is fine while you are
-poking at something. Avoid shipping it: the files underneath can change under you on a
-system update.
-
-[This gist](https://gist.github.com/Informatic/d7bcdd59eac16ffbffd3a5b5c24b4195) has a
-helper that makes a directory writable, and is safe to run twice.
+For changes that belong to your app, use a separate writable
+[data directory](/develop/guides/filesystem/). If the target file or the layout
+you expect has changed, skip the mod and report the mismatch. A previous release's
+copy can be incompatible even if the path still exists.
 
 ## Install and Remove
 
@@ -87,10 +82,11 @@ None of the above survives a reboot. A mod is a
 
 ### Undo a Mod
 
-`umount` the target and the original is back, with no reboot.
+Use `umount` on the target. For example, if the directory example is still mounted
+in this shell, the command is the following.
 
 ```bash
-umount /etc/motd
+umount "$demo/original"
 ```
 
 That fails while something still holds the file. Rather than forcing it, take the script
@@ -99,3 +95,12 @@ out and reboot. The mod is gone and nothing was pulled out from under a running 
 ## Troubleshooting
 
 ### The TV Does Not Boot
+
+If Homebrew Channel displays a failsafe alert, leave the TV on while you identify
+the last change. [Failsafe mode](/develop/guides/startup-script/) skips startup
+hooks for that boot. Disable the affected mod in its app or remove only its own
+startup link before rebooting. Keep the network isolated during recovery.
+
+If the TV never reaches that point, the script-based recovery path may be unavailable.
+Stop repeated power cycles. Record the last change, any visible error and whether
+the launcher appeared. Seek model-specific service advice before attempting a reset.
