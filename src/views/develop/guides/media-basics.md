@@ -125,9 +125,9 @@ you are feeding it from yours.
 
 Do not go looking for the decoded frames. You hand the pipeline encoded data, NALUs for
 H.264 and the equivalent for anything else, and the TV decodes and draws it on its own
-layer. Every webOS backend in SS4S reports `SS4S_VIDEO_CAP_OUTPUT_DIRECT`, which means
-exactly that: it renders to its own sink, and there is no frame callback to attach. Nothing
-gives you the decoded picture back.
+layer. The [SS4S video interface](https://github.com/mariotaku/ss4s/blob/main/include/ss4s/video.h)
+exposes feed and display area calls. It has no callback for retrieving decoded
+frames.
 
 Log the order of feed, resize, HDR change and close calls with thread IDs and a
 stream number. Try switching streams while data is arriving and again after stopping
