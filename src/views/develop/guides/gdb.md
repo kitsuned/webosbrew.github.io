@@ -1,9 +1,5 @@
 # GDB
 
----
-
-{{> stub }}
-
 Debug a native app on the TV with a remote GDB session, so you can set breakpoints and
 read a backtrace after a crash.
 
@@ -23,6 +19,8 @@ the TV.
 **A shell on the TV**, to put `gdbserver` in place and start it. See
 [A Shell on the TV](/develop/guides/env-setup#a-shell-on-the-tv).
 
+Set `SDK` to the extracted SDK directory on the computer.
+
 **Both halves of GDB**, and the SDK carries them already. Paths below are relative to the
 [native SDK](https://github.com/webosbrew/native-toolchain) root, for example
 `/opt/arm-webos-linux-gnueabi_sdk-buildroot`.
@@ -33,8 +31,7 @@ the TV.
 | `gdbserver`, an ARM binary for the TV | `arm-webos-linux-gnueabi/debug-root/usr/bin/gdbserver` |
 
 `gdb-multiarch` from your own distribution does the host side just as well. It reads an
-ARM binary and settles on `armv7` without being told. Plain `gdb` cannot, so use one of
-these two.
+ARM binary and settles on `armv7` without being told. A desktop-only GDB build may lack ARM support.
 
 The SDK build is version matched to the toolchain and ships
 `bin/arm-webos-linux-gnueabi-gdb-add-index` beside it.
@@ -90,7 +87,7 @@ passing the ID it was installed under. Toolkits take that ID from `APPID`, so se
 yourself when you start the app by hand:
 
 ```bash
-APPID=com.example.myapp ./gdbserver :9999 /path/to/your/app
+APPID=com.example.myapp ./gdbserver :2345 /path/to/your/app
 ```
 
 Only the ID reaches that call. The working directory and the executable name play no part
@@ -102,6 +99,31 @@ ID to claim it with. SDL-webOS shows the shape of it: `SDL_Init` logs
 `Failed to register app` and carries on, then window creation fails.
 
 ### Connect from the Host
+
+Use a trusted, isolated network for this session. [gdbserver](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Server.html)
+gives the connecting debugger control of the process without authenticating it.
+Stop the server after debugging.
+
+On the computer, open the matching unstripped executable. Substitute the TV's
+address for `192.0.2.10` and the directory containing your copy of `lib/` and
+`usr/lib/` for `/path/to/tv-root`.
+
+```bash
+"$SDK/bin/arm-webos-linux-gnueabi-gdb" build-tv/myapp
+```
+
+```text
+(gdb) set sysroot /path/to/tv-root
+(gdb) target remote 192.0.2.10:2345
+(gdb) break main
+(gdb) continue
+(gdb) info threads
+(gdb) thread apply all bt
+```
+
+The server already started the process, so use `continue` to reach the breakpoint.
+If the program stops on a signal, capture the backtrace before continuing. Use
+`frame 1` to inspect the caller and `info locals` to see its local variables.
 
 ### Point GDB at the TV's Libraries
 
@@ -122,9 +144,31 @@ as the SDK one.
 
 ## Read a Core Dump
 
+If you already have a core from your app, start a fresh GDB session with the same
+unstripped executable. Set the library path before loading the dump.
+
+```text
+(gdb) set sysroot /path/to/tv-root
+(gdb) core-file /path/to/core
+(gdb) info sharedlibrary
+(gdb) thread apply all bt
+```
+
+A core is a snapshot. You can inspect frames and memory but cannot resume execution.
+Keep it private because it can contain account data and tokens.
+
 ## Troubleshooting
 
 ### GDB Attaches but Every Frame Is `??`
 
+Run `info files` to check the executable and `info sharedlibrary` to see which
+libraries have symbols. Compare the build IDs from `readelf -n` on the packaged
+and unstripped files if both carry an ID. Rebuilding the same source with different
+flags can move every address.
+
 ### The App Exits Before GDB Attaches
 
+Start it under `gdbserver` as above so it waits for the debugger before entering
+`main`. If it fails even before the breakpoint, check the server's terminal for a
+loader error. [Library Version](/develop/guides/library-version/) covers missing
+libraries and symbols.
